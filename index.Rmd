@@ -1,0 +1,283 @@
+---
+title: "¿Dónde conviene comprar diésel para una flota de reparto?"
+output:
+  html_document:
+    theme: null
+    highlight: null
+    mathjax: null
+    fig_retina: 2
+---
+
+```{r configuracion, include = FALSE}
+# ===============================================================
+# PAGINA DE RESULTADOS (R Markdown)
+# NUEVO (no visto en clase): R Markdown, HTML y CSS para el diseno.
+# Todas las cifras salen del codigo: se ejecuta el script de analisis.
+# ===============================================================
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      fig.width = 7.5, fig.height = 5.4, out.width = "100%")
+source("analysis/03_analisis.R", encoding = "UTF-8")
+
+# Cifras que se usan en el texto
+enero <- filter(por_mes, mes == "2026-01")
+marzo <- filter(por_mes, mes == "2026-03")
+pico <- filter(por_mes, mediana_min == max(mediana_min))
+diciembre <- filter(por_mes, mes == "2026-12")
+mas_barato <- deptos_3[1, ]
+segundo_barato <- deptos_3[2, ]
+mas_caro <- deptos_3[nrow(deptos_3), ]
+segundo_caro <- deptos_3[nrow(deptos_3) - 1, ]
+lima <- filter(resumen_variacion, DEPARTAMENTO_REPARTO == "Lima")
+puno <- filter(resumen_variacion, DEPARTAMENTO_REPARTO == "Puno")
+
+alza <- round((marzo$mediana_min / enero$mediana_min - 1) * 100)
+brecha <- mas_caro$mediana_min - mas_barato$mediana_min
+ahorro_lima <- lima$mediana - lima$minimo
+
+# NUEVO (no visto en clase): una funcion propia para escribir soles
+# con 2 decimales, y substr() para sacar el numero del mes.
+soles <- function(x) paste0("S/ ", format(round(x, 2), nsmall = 2))
+meses <- c("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+           "agosto", "setiembre", "octubre", "noviembre", "diciembre")
+mes_pico <- meses[as.numeric(substr(pico$mes, 6, 7))]
+
+# Fechas del periodo cubierto y casos con varios precios a la misma hora
+fecha_inicio <- min(precios_reporte$fecha)
+fecha_fin <- max(precios_reporte$fecha)
+fecha_fin_texto <- paste(as.numeric(format(fecha_fin, "%d")), "de",
+                         meses[as.numeric(format(fecha_fin, "%m"))], "de", format(fecha_fin, "%Y"))
+n_varios <- length(unique(varios_precios$id_distribuidor))
+deptos_varios <- paste(unique(varios_precios$DEPARTAMENTO_REPARTO), collapse = ", ")
+```
+
+```{css, echo = FALSE}
+/* ===== Paleta Playa: azul noche #1A2656 · teal #308196 · malva #9E6987 · menta #80D5CA · rosa #DCAAA8 ===== */
+:root {
+  --azul: #1A2656; --teal: #308196; --malva: #9E6987; --menta: #80D5CA; --rosa: #DCAAA8;
+  --texto: #1A2656; --suave: #5b6382; --fondo: #f3f5f9; --borde: #e1e5ee;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fondo); color: var(--texto);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px; line-height: 1.6;
+}
+/* R Markdown pone el titulo arriba: lo ocultamos porque usamos nuestra portada */
+#header, h1.title { display: none; }
+.main-container, .container-fluid { max-width: none; padding: 0; margin: 0; }
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--teal); }
+.contenedor { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+/* Portada */
+.portada { background: var(--azul); color: #fff; padding: 72px 0 64px; position: relative; overflow: hidden; }
+.portada::after { content: ""; position: absolute; right: -120px; top: -120px; width: 380px; height: 380px;
+  border-radius: 50%; background: radial-gradient(circle, rgba(128,213,202,.35), rgba(128,213,202,0) 70%); }
+.etiqueta { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .14em;
+  color: var(--rosa); text-transform: uppercase; margin-bottom: 18px; }
+.portada h1 { font-size: clamp(32px, 5.4vw, 56px); line-height: 1.1; margin: 0 0 22px; max-width: 880px; font-weight: 800; }
+.portada .bajada { font-size: clamp(17px, 2.2vw, 21px); max-width: 760px; color: #dfe4f1; margin: 0 0 30px; }
+.portada .autora { font-size: 14px; color: #c3cadf; border-top: 1px solid rgba(255,255,255,.18); padding-top: 16px; }
+.portada .autora strong { color: #fff; }
+
+/* Tarjetas de cifras clave */
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: -36px; position: relative; z-index: 2; }
+.cifra { background: #fff; border-radius: 14px; padding: 22px 22px 20px; box-shadow: 0 6px 20px rgba(26,38,86,.10); border-top: 5px solid var(--teal); }
+.cifra:nth-child(2) { border-top-color: var(--malva); }
+.cifra:nth-child(3) { border-top-color: var(--menta); }
+.cifra:nth-child(4) { border-top-color: var(--rosa); }
+.cifra .numero { font-size: clamp(30px, 4vw, 40px); font-weight: 800; line-height: 1.1; }
+.cifra .texto { font-size: 14.5px; color: var(--suave); margin-top: 8px; line-height: 1.4; }
+
+/* En corto */
+.encorto { background: #fff; border-left: 6px solid var(--menta); border-radius: 12px; padding: 24px 28px; margin: 36px 0 12px;
+  font-size: clamp(17px, 2vw, 20px); line-height: 1.55; box-shadow: 0 2px 10px rgba(26,38,86,.06); }
+.encorto .rotulo { display: block; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); margin-bottom: 8px; }
+
+/* Hallazgos */
+.hallazgo { background: #fff; border-radius: 16px; padding: 30px 30px 24px; margin: 28px 0; box-shadow: 0 2px 10px rgba(26,38,86,.06); }
+.numero-hallazgo { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+.hallazgo h2 { font-size: clamp(22px, 3vw, 30px); line-height: 1.2; margin: 6px 0 18px; }
+.hallazgo p { margin: 16px 0 0; }
+.pregunta { color: var(--suave); font-style: italic; margin: 0 0 14px !important; }
+
+/* Titulos de seccion */
+.seccion { font-size: clamp(24px, 3vw, 32px); margin: 52px 0 18px; }
+
+/* Recomendaciones */
+.recos { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+.reco { background: var(--azul); color: #fff; border-radius: 14px; padding: 24px; }
+.reco .paso { display: inline-flex; width: 34px; height: 34px; border-radius: 50%; background: var(--menta); color: var(--azul);
+  font-weight: 800; align-items: center; justify-content: center; margin-bottom: 12px; }
+.reco h3 { margin: 0 0 8px; font-size: 20px; }
+.reco p { margin: 0; color: #dde2ef; font-size: 15.5px; line-height: 1.5; }
+
+/* Como se hizo */
+.tecnica { background: #fff; border: 1px solid var(--borde); border-radius: 16px; padding: 30px; margin: 52px 0 40px; }
+.tecnica h2 { margin-top: 0; font-size: clamp(22px, 3vw, 28px); }
+.tecnica h3 { font-size: 18px; margin: 28px 0 12px; color: var(--teal); }
+.ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 24px; font-size: 15.5px; }
+.ficha div span { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.limpieza { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.paso-limpieza { background: var(--fondo); border-radius: 12px; padding: 16px; text-align: center; }
+.paso-limpieza .numero { font-size: 32px; font-weight: 800; color: var(--azul); line-height: 1.1; }
+.paso-limpieza .texto { font-size: 13.5px; color: var(--suave); margin-top: 6px; line-height: 1.35; }
+.tabla { overflow-x: auto; }
+.tabla table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 420px; }
+.tabla th { background: var(--azul); color: #fff; text-align: left; padding: 10px 12px; }
+.tabla td { padding: 9px 12px; border-bottom: 1px solid var(--borde); }
+.tabla td:not(:first-child), .tabla th:not(:first-child) { text-align: right; }
+.dos-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.dos-columnas ul { margin: 0; padding-left: 20px; font-size: 15.5px; }
+.dos-columnas li { margin-bottom: 8px; }
+
+/* Pie */
+.pie { background: var(--azul); color: #c3cadf; font-size: 14px; padding: 28px 0; }
+.pie a { color: var(--menta); }
+
+/* Celular */
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .portada::after { display: none; }
+  .tabla table { min-width: 0; font-size: 14px; }
+  .tabla th, .tabla td { padding: 8px 6px; }
+  .portada { padding: 48px 0 60px; }
+  .hallazgo, .tecnica { padding: 22px 18px; }
+  .encorto { padding: 20px; }
+}
+```
+
+<!-- ============================ PORTADA ============================ -->
+<header class="portada">
+<div class="contenedor">
+<span class="etiqueta">Análisis de datos · Perú 2026</span>
+<h1>¿Dónde conviene comprar diésel para una flota de reparto?</h1>
+<p class="bajada">Analicé los precios del diésel B5 S-50 que los distribuidores minoristas declararon a Osinergmin en 2026, para ayudar al jefe de flota de una empresa de reparto a decidir dónde y a quién comprarle combustible.</p>
+<div class="autora"><strong>Clara Mercedes Medina Rivas</strong> · Fundamentos de Ciencia de Datos · ISIL · Datos al `r fecha_fin_texto`</div>
+</div>
+</header>
+
+<main class="contenedor">
+
+<!-- ========================= CIFRAS CLAVE ========================= -->
+<section class="cifras">
+<div class="cifra"><div class="numero">+`r alza`%</div><div class="texto">subió el precio entre enero y marzo (de `r soles(enero$mediana_min)` a `r soles(marzo$mediana_min)` por galón)</div></div>
+<div class="cifra"><div class="numero">`r soles(pico$mediana_min)`</div><div class="texto">precio más alto del año, en `r mes_pico` (mediana del precio mínimo por galón)</div></div>
+<div class="cifra"><div class="numero">`r soles(brecha)`</div><div class="texto">por galón separan al departamento más caro (`r mas_caro$DEPARTAMENTO_REPARTO`) del más barato (`r mas_barato$DEPARTAMENTO_REPARTO`)</div></div>
+<div class="cifra"><div class="numero">`r soles(ahorro_lima)`</div><div class="texto">ahorro por galón en Lima al elegir el distribuidor más barato en vez del mediano</div></div>
+</section>
+
+<!-- =========================== EN CORTO =========================== -->
+<div class="encorto">
+<span class="rotulo">En corto</span>
+Entre setiembre y diciembre, el diésel fue más caro en <strong>`r mas_caro$DEPARTAMENTO_REPARTO`</strong> y más barato en <strong>`r mas_barato$DEPARTAMENTO_REPARTO`</strong>. Pero para una flota en Lima, la decisión que más pesa no es el departamento, sino <strong>a qué distribuidor comprarle</strong>: entre uno y otro, el precio puede variar hasta <strong>`r soles(lima$rango)`</strong> por galón.
+</div>
+
+<!-- ========================== HALLAZGOS ========================== -->
+<section class="hallazgo">
+<div class="numero-hallazgo">Hallazgo 1</div>
+<h2>El precio subió `r alza`% en dos meses y no volvió a los niveles de inicio de año</h2>
+<p class="pregunta">¿Cómo cambió el precio del diésel en 2026?</p>
+
+```{r grafico1}
+grafico1
+```
+
+<p>La mediana del precio mínimo pasó de <strong>`r soles(enero$mediana_min)`</strong> en enero a <strong>`r soles(marzo$mediana_min)`</strong> en marzo, llegó a <strong>`r soles(pico$mediana_min)`</strong> en `r mes_pico` y cerró diciembre en <strong>`r soles(diciembre$mediana_min)`</strong>. Como el precio cambió tanto, los departamentos se comparan solo con datos de setiembre a diciembre.</p>
+</section>
+
+<section class="hallazgo">
+<div class="numero-hallazgo">Hallazgo 2</div>
+<h2>`r mas_caro$DEPARTAMENTO_REPARTO` y `r segundo_caro$DEPARTAMENTO_REPARTO` son los más caros; `r mas_barato$DEPARTAMENTO_REPARTO` y `r segundo_barato$DEPARTAMENTO_REPARTO`, los más baratos</h2>
+<p class="pregunta">¿Qué departamentos son más caros hoy?</p>
+
+```{r grafico2}
+grafico2
+```
+
+<p>Entre los `r nrow(deptos_3)` departamentos con al menos 3 distribuidores, la mediana del precio mínimo va de <strong>`r soles(mas_barato$mediana_min)`</strong> en `r mas_barato$DEPARTAMENTO_REPARTO` a <strong>`r soles(mas_caro$mediana_min)`</strong> en `r mas_caro$DEPARTAMENTO_REPARTO`. Ojo: ambos tienen pocos distribuidores (`r mas_barato$distribuidores` y `r mas_caro$distribuidores`), así que la diferencia es una señal, no una regla.</p>
+</section>
+
+<section class="hallazgo">
+<div class="numero-hallazgo">Hallazgo 3</div>
+<h2>En Lima, elegir bien al distribuidor pesa más que el departamento</h2>
+<p class="pregunta">¿Cuánto varía el precio entre distribuidores de un mismo departamento?</p>
+
+```{r grafico3}
+grafico3
+```
+
+<p>Los `r lima$distribuidores` distribuidores de Lima declaran precios mínimos desde <strong>`r soles(lima$minimo)`</strong> hasta <strong>`r soles(lima$maximo)`</strong>: una diferencia de <strong>`r soles(lima$rango)`</strong> por galón, mayor que la brecha entre departamentos. En el otro extremo, en Puno la diferencia es de solo `r soles(puno$rango)`.</p>
+</section>
+
+<!-- ======================= RECOMENDACIONES ======================= -->
+<h2 class="seccion">Recomendaciones para el jefe de flota</h2>
+<section class="recos">
+<div class="reco"><div class="paso">1</div><h3>Cotiza antes de contratar</h3><p>En Lima hay `r lima$distribuidores` distribuidores con precios muy distintos. Pide al menos tres cotizaciones: elegir al más barato en vez del mediano ahorra `r soles(ahorro_lima)` por galón.</p></div>
+<div class="reco"><div class="paso">2</div><h3>Revisa el precio cada mes</h3><p>En 2026 el precio cambió mucho de un mes a otro. Evita contratos largos a precio fijo sin una cláusula de revisión.</p></div>
+<div class="reco"><div class="paso">3</div><h3>Planifica la carga en regiones caras</h3><p>Si las rutas pasan por `r mas_caro$DEPARTAMENTO_REPARTO` o `r segundo_caro$DEPARTAMENTO_REPARTO`, conviene abastecerse antes en un departamento más barato cuando la ruta lo permita.</p></div>
+</section>
+
+<!-- ================== COMO SE HIZO ESTE ANALISIS ================== -->
+<section class="tecnica">
+<h2>Cómo se hizo este análisis</h2>
+
+<div class="ficha">
+<div><span>Fuente</span><a href="https://www.datosabiertos.gob.pe/dataset/registro-de-precios-de-distribuidores-minoristas-de-combustibles-l%C3%ADquidos">OSINERGMIN · Registro de precios de distribuidores minoristas de combustibles líquidos</a> (Plataforma Nacional de Datos Abiertos)</div>
+<div><span>Licencia</span>Open Data Commons Attribution (ODC-By): uso libre citando a OSINERGMIN</div>
+<div><span>Fechas</span>Datos del `r format(fecha_inicio, "%d/%m/%Y")` al `r format(fecha_fin, "%d/%m/%Y")` · descargados el 19/12/2026</div>
+<div><span>Herramientas</span>R, RStudio, dplyr, ggplot2 y R Markdown</div>
+</div>
+
+<h3>Limpieza de los datos</h3>
+<div class="limpieza">
+<div class="paso-limpieza"><div class="numero">`r registro_limpieza$registros[1]`</div><div class="texto">registros en el archivo original</div></div>
+<div class="paso-limpieza"><div class="numero">`r registro_limpieza$registros[2]`</div><div class="texto">sin duplicados exactos</div></div>
+<div class="paso-limpieza"><div class="numero">`r registro_limpieza$registros[3]`</div><div class="texto">diésel B5 S-50 de distribuidores minoristas</div></div>
+<div class="paso-limpieza"><div class="numero">`r registro_limpieza$registros[4]`</div><div class="texto">precios declarados únicos (para la evolución mensual)</div></div>
+</div>
+<p style="font-size:15px;color:#5b6382;margin-top:12px;">También se quitaron los espacios sobrantes, los precios pasaron a números y las fechas a formato fecha. Cada distribuidor aparece con un código (D1, D2…) en lugar de su nombre.</p>
+
+<h3>Estadística descriptiva (`r descriptiva$registros` precios declarados, soles por galón)</h3>
+<div class="tabla">
+```{r tabla_descriptiva}
+tabla <- data.frame(
+  Medida = c("Media", "Mediana", "Desviación estándar", "Mínimo", "Máximo"),
+  Minimo = c(descriptiva$media_min, descriptiva$mediana_min, descriptiva$desviacion_min,
+             descriptiva$minimo_min, descriptiva$maximo_min),
+  Maximo = c(descriptiva$media_max, descriptiva$mediana_max, descriptiva$desviacion_max,
+             descriptiva$minimo_max, descriptiva$maximo_max))
+knitr::kable(tabla, digits = 2, col.names = c("Medida", "Precio mínimo", "Precio máximo"))
+```
+</div>
+
+<div class="dos-columnas">
+<div>
+<h3>Limitaciones</h3>
+<ul>
+<li>Son precios <strong>declarados</strong> por los distribuidores, no lo que realmente se pagó.</li>
+<li>Muchos departamentos tienen pocos distribuidores; solo se comparan los que tienen 3 o más.</li>
+<li>No hay detalle por provincia ni distrito de reparto: esa columna repite el departamento.</li>
+<li>En `r deptos_varios`, `r n_varios` distribuidores declararon varios precios a la misma hora; se usó la mediana.</li>
+</ul>
+</div>
+<div>
+<h3>Ética</h3>
+<ul>
+<li>El archivo original incluye nombres, RUC y direcciones de personas naturales: no se publican.</li>
+<li>Los resultados se muestran por departamento; ningún gráfico identifica a un distribuidor.</li>
+<li>Se cita a OSINERGMIN, como pide la licencia.</li>
+</ul>
+</div>
+</div>
+</section>
+
+</main>
+
+<!-- ============================== PIE ============================== -->
+<footer class="pie">
+<div class="contenedor">
+Fuente: OSINERGMIN – Plataforma Nacional de Datos Abiertos (2026). Licencia Open Data Commons Attribution. · Código y datos: <a href="https://github.com/USUARIO/proyecto-combustibles">repositorio en GitHub</a>
+</div>
+</footer>

@@ -278,6 +278,6 @@ knitr::kable(tabla, digits = 2, col.names = c("Medida", "Precio mínimo", "Preci
 <!-- ============================== PIE ============================== -->
 <footer class="pie">
 <div class="contenedor">
-Fuente: OSINERGMIN – Plataforma Nacional de Datos Abiertos (2026). Licencia Open Data Commons Attribution. · Código y datos: <a href="https://github.com/USUARIO/proyecto-combustibles">repositorio en GitHub</a>
+Fuente: OSINERGMIN – Plataforma Nacional de Datos Abiertos (2026). Licencia Open Data Commons Attribution. · Código y datos: <a href="https://github.com/cmmr0202-art/proyecto-combustibles">repositorio en GitHub</a>
 </div>
 </footer>

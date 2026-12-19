@@ -55,6 +55,8 @@
 | Limpieza | Clara corrió `01_descarga.R` y `02_limpieza.R` en su computadora | 1386 × 16; 1311; 865; 783 | ✅ Coincide |
 | Exploración | La IA repitió los conteos clave en R, con las funciones de clase | 1386 → 1311 (sin duplicados exactos) → 865 (filtro acordado); 97 distribuidores; 783 combinaciones únicas de reporte y precio (777 reportes; ver tabla de cifras); Ayacucho 20.7 / 20.7 (2 filas); Pasco 13.7 / 14.3 (4 filas) | Coinciden con Python y con la computadora de Clara |
 | Obtención | `01_descarga.R` probado por la IA con la copia del 19/12/2026 | 1386 filas y 16 columnas | Falta que Clara lo corra |
+| Publicación | Repositorio público https://github.com/cmmr0202-art/proyecto-combustibles (rama `main`) | Sin CSV original, `.RData` ni `.Rhistory`; datos limpios sin RUC ni razón social | ✅ Revisado por la IA (19/12, 18:45) |
+| Publicación | Página https://cmmr0202-art.github.io/proyecto-combustibles/ | Carga bien y muestra las 4 cifras clave; el `index.html` es el compilado por Clara | ✅ Revisado por la IA (19/12, 18:45) |
 
 ## Funciones no vistas en clase que se usan
 
@@ -75,7 +77,7 @@
 
 ## Preguntas abiertas
 
-- Enlace del repositorio para el pie de página de `index.Rmd` (hoy dice `USUARIO`).
+- Ninguna por ahora.
 
 ## Registro de IA
 
@@ -102,4 +104,4 @@
 
 ## Próximo paso
 
-Scripts 1 y 2 corridos con éxito por Clara (19/12, 08:53). Clara corrió `03_analisis.R` (16:50, OK). Página rediseñada y aprobada (17:06). Siguiente: Clara reemplaza `02_limpieza.R`, `03_analisis.R` e `index.Rmd`, corre `02_limpieza.R` (crea `outputs/registro_limpieza.csv`), compila con Knit y sube a GitHub. GitHub al final, subiendo la carpeta desde la web, sin instalar Git.
+Scripts 1 y 2 corridos con éxito por Clara (19/12, 08:53). Clara corrió `03_analisis.R` (16:50, OK). Página rediseñada y aprobada (17:06). Repositorio y página publicados (18:43). Falta: corregir el enlace del pie de página (`USUARIO` → `cmmr0202-art`), volver a compilar y subir `index.Rmd` e `index.html`; después, informe y video. GitHub al final, subiendo la carpeta desde la web, sin instalar Git.
